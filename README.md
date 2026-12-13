@@ -2,7 +2,7 @@
 
 # 🛠 Ultralytics Source Trace
 
-Welcome to the `ultralytics/source-trace` repository! This specialized tool from [Ultralytics](https://www.ultralytics.com) is designed to analyze and report potential [code duplication](https://en.wikipedia.org/wiki/Duplicate_code) between different [Git](https://git-scm.com/) repositories. Building upon the standard Ultralytics [Python](https://www.python.org/) project template, `source-trace` focuses specifically on enhancing code integrity and tracking. It empowers developers by identifying code segments that might be copied across repositories, offering detailed insights into the source, destination, and associated [metadata](https://en.wikipedia.org/wiki/Metadata) for each instance of duplication.
+Welcome to the `ultralytics/source-trace` repository! This specialized tool from [Ultralytics](https://www.ultralytics.com) is designed to analyze and report potential [code duplication](https://en.wikipedia.org/wiki/Duplicate_code) between different [Git](https://git-scm.com/) repositories. Building upon the standard Ultralytics [Python](https://www.python.org/) project template, `source-trace` focuses specifically on enhancing code integrity and tracking. It empowers developers by identifying code segments that might be copied across repositories, reporting the source and destination file for each instance of duplication.
 
 [![Ultralytics Actions](https://github.com/ultralytics/source-trace/actions/workflows/format.yml/badge.svg)](https://github.com/ultralytics/source-trace/actions/workflows/format.yml)
 [![Ultralytics Discord](https://img.shields.io/discord/1089800235347353640?logo=discord&logoColor=white&label=Discord&color=blue)](https://discord.com/invite/ultralytics)
@@ -12,7 +12,7 @@ Welcome to the `ultralytics/source-trace` repository! This specialized tool from
 ## ✨ Features
 
 - **Detailed Comparison**: Prints every line of code from the source repository that also appears in the destination repository, after filtering out short lines and common boilerplate.
-- **Summary Statistics**: Reports the file and line totals for each repository, the number of duplicated lines found, and how many distinct files on each side those lines came from.
+- **Summary Statistics**: Prints the file and line totals for each repository and the number of duplicated lines found; `main()` also returns how many distinct files on each side those lines came from.
 - **Provenance Pairs**: Records the source file and destination file alongside each duplicated line, so every match can be traced back to both repositories.
 
 ## 🚀 Getting Started

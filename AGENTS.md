@@ -1,8 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents (Claude Code, etc.) when working with code in this repository. CLAUDE.md is a symlink to this file.
-
-Source-Trace (`source-trace`, AGPL-3.0) is an internal Ultralytics tool that clones two Git repositories and reports lines of code that appear in both, to surface potential cross-repository code duplication. It is run from a checkout rather than installed from PyPI.
+`source-trace` reports lines of code shared between two Git repositories.
 
 ## Core Principles (CRITICAL)
 
@@ -31,32 +29,21 @@ After opening a PR:
 ## Commands
 
 ```bash
-# Editable install (only dependency: gitpython)
-uv pip install -e .
-
-# Run a comparison — edit the constants at the top of source/run_repo.py first
-python source/run_repo.py
+pip install -e .                                          # only dependency: gitpython; there are no tests or test CI
+python source/run_repo.py                                 # needs the editable install (imports `source`); configure via the constants at the top first
+uvx --from ultralytics-actions ultralytics-actions-format # format.yml's exact Ruff, docstring, Prettier (needs npm) and codespell pass
 ```
 
-- There is no test suite and no test CI. The only workflows are `format.yml` (Ultralytics Actions autoformat, labels, PR summaries) and `cla.yml`; neither runs the tool.
-- A run clones both repositories in full into `github.com/<org>/<repo>` under the repository root and reuses that directory on later runs, so delete it to force a fresh clone.
+`requires-python >=3.8`. CI is only `format.yml` (with lychee link checks) and `cla.yml`; nothing runs the tool.
 
-## Architecture
+## Where to look
 
-Everything lives in `source/run_repo.py`; `source/__init__.py` only exposes `__version__` and `ROOT`. The tool is configured by editing module-level constants rather than by CLI flags: `SOURCE_REPO`, `DEST_REPO`, `SUFFIXES`, `IGNORE_START`, and `IGNORE_LINES`.
+- `source/run_repo.py`: everything. Configured by module constants (`SOURCE_REPO`, `DEST_REPO`, `SUFFIXES`, `IGNORE_START`, `IGNORE_LINES`), not CLI flags. `main()` runs `clone_repository()` → `extract_file_contents()` → `compare_repos()` → `calculate_statistics()` and returns `(copied_lines, stats)`.
+- `source/__init__.py`: `__version__` and `ROOT` only. Not published (no release workflow); leave `__version__` alone.
+- `README.md` and `docs/README.md` both document the constants; keep them in sync with `run_repo.py`.
 
-The pipeline is four functions called in order by `main(repo_a, repo_b, local_dir)`:
+## Pitfalls
 
-- `clone_repository()` clones a repository URL into `local_dir/<org>/<repo>`, skipping the clone when the directory already exists.
-- `extract_file_contents()` reads every non-binary file in a clone and returns `{relative_path: [stripped_lowercased_lines]}`, skipping files that fail to decode as UTF-8.
-- `compare_repos()` intersects the line sets of each source/destination file pair whose source suffix is in `SUFFIXES`, keeping only lines longer than 20 characters that do not start with an `IGNORE_START` prefix and do not exactly match an `IGNORE_LINES` entry. It returns `(source_file, dest_file, line)` tuples.
-- `calculate_statistics()` reduces those tuples to the duplicated-line count and the number of distinct files on each side.
-
-Matching is line-level and set-based, so it detects identical lines rather than moved blocks, and it reports each distinct line once per file pair regardless of how often it repeats. No Git history is read: authorship and commit dates are not collected.
-
-## Conventions
-
-- Every Python file starts with `# Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license` — Ultralytics Actions adds headers automatically; don't add or revert them manually.
-- Google-style docstrings and Ruff formatting at line length 120 (`[tool.ruff]` in pyproject.toml), applied automatically by `format.yml` on PRs.
-- `docs/` holds a plain README describing usage; there is no MkDocs site or `mkdocs.yml`, so keep usage docs in `README.md` and `docs/README.md` in sync with the constants in `source/run_repo.py`.
-- There is no release workflow and the package is not on PyPI; leave `__version__` in `source/__init__.py` alone.
+- Clones go to `<repo root>/github.com/<org>/<repo>` (gitignored) and are reused when present, never pulled; delete the directory to refresh.
+- Lines are stripped and lowercased before matching, so `IGNORE_START`/`IGNORE_LINES` entries must be lowercase. Matching is set-based per file pair (each distinct line once per pair; lines ≤ 20 chars dropped); `SUFFIXES` filters source files only.
+- No Git history is read: no authorship, dates or other provenance beyond the file pair.
